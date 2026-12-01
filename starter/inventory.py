@@ -46,6 +46,7 @@ def read_batch_file(filepath):
 # ADD, REMOVE, and SEARCH operations make sense with the current inventory.
 # Prints whether each line is valid or invalid, along with the reason.
 
+
 def validate_line(lines):
     """Checks transaction formatting and verifies inventory availability for ADD, REMOVE, and SEARCH lines."""
 
@@ -175,19 +176,26 @@ def validate_line(lines):
                     if command == "ADD":
                         category = parts[3].strip()
 
-                        # Checks whether the item already exists with a different category
-                        if item_key in inventory_categories:
-                            if inventory_categories[item_key].lower() != category.lower():
-                                valid = False
-                                reason = "Category does not match existing item"
+                        # Checks whether the same product already has a different category
+                        for existing_item_key in inventory_categories:
+                            if existing_item_key[0] == name:
+                                if inventory_categories[existing_item_key].lower() != category.lower():
+                                    valid = False
+                                    reason = "Category does not match existing item"
 
-                            else:
+                        # Continues adding only if the category matches
+                        if valid:
+
+                            # Checks whether the exact item already exists
+                            if item_key in inventory_categories:
+
+                                # Increases quantity if the category matches
                                 inventory[item_key] += quantity
 
-                        # Starts tracking a new item and its category
-                        else:
-                            inventory[item_key] = quantity
-                            inventory_categories[item_key] = category
+                            # Starts tracking a new item and its category
+                            else:
+                                inventory[item_key] = quantity
+                                inventory_categories[item_key] = category
 
                     # Checks whether REMOVE can be completed
                     elif command == "REMOVE":
@@ -215,6 +223,8 @@ def validate_line(lines):
                 "|", reason,
                 "|", line.strip()
             )
+
+
 
 def process_transactions(lines):
     """Processes valid transactions and updates the inventory."""
@@ -280,23 +290,38 @@ def process_transactions(lines):
                             # Processes ADD only if the name and gender size are valid
                             if name and (gender_size is None or gender_size in valid_gender_sizes):
 
-                                # Searches for the item using its name and gender size
-                                item = find_item(inventory, name, gender_size)
+                                # Checks whether the same product already has a different category
+                                category_matches = True
 
-                                # Checks whether the existing item's category matches
-                                if item:
-                                    if item.category.lower() != category.lower():
-                                        print(f"Skipping ADD: category does not match existing item | {line.strip()}")
+                                # Loops through the existing inventory items
+                                for existing_item in inventory:
 
-                                    # Increases quantity if the category matches
-                                    else:
+                                    # Checks whether the existing product has the same name
+                                    if existing_item.name.lower() == name.lower():
+
+                                        # Checks whether the existing category matches the new category
+                                        if existing_item.category.lower() != category.lower():
+                                            category_matches = False
+
+                                # Rejects ADD if the product category does not match
+                                if not category_matches:
+                                    print(f"Skipping ADD: category does not match existing item | {line.strip()}")
+
+                                else:
+                                    # Searches for the item using its name and gender size
+                                    item = find_item(inventory, name, gender_size)
+
+                                    # Checks whether the exact item already exists
+                                    if item:
+
+                                        # Increases quantity if the category matches
                                         item.quantity += quantity
 
-                                # Creates a new item if it is not in the inventory
-                                else:
-                                    inventory.append(
-                                        SportsInventoryItem(name, quantity, category, gender_size)
-                                    )
+                                    # Creates a new item if it is not in the inventory
+                                    else:
+                                        inventory.append(
+                                            SportsInventoryItem(name, quantity, category, gender_size)
+                                        )
 
                 # Processes REMOVE transactions
                 elif command == "REMOVE":
@@ -450,7 +475,8 @@ def export_to_json(items, filepath="inventory.json"):
             "name": item.name,
             "quantity": item.quantity,
             "category": item.category,
-            "gender_size": item.gender_size
+            "gender_size": item.gender_size,
+            "low_stock_limit": item.low_stock_limit
         }
 
         # Adds the dictionary to the export list
@@ -560,4 +586,3 @@ print_summary(inventory)
 # Export inventory
 print("\n========== EXPORTING INVENTORY ==========")
 export_to_json(inventory)
-

@@ -3,156 +3,182 @@
         "name": "Running Shoes",
         "quantity": 60,
         "category": "Footwear",
-        "gender_size": "M"
+        "gender_size": "M",
+        "low_stock_limit": 10
     },
     {
         "name": "Running Shoes",
         "quantity": 58,
         "category": "Footwear",
-        "gender_size": "W"
+        "gender_size": "W",
+        "low_stock_limit": 10
     },
     {
         "name": "Yoga Mats",
         "quantity": 63,
         "category": "Equipment",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Basketballs",
         "quantity": 42,
         "category": "Equipment",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Compression Socks",
         "quantity": 47,
         "category": "Apparel",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Water Bottles 32oz",
         "quantity": 78,
         "category": "Accessories",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Resistance Bands",
         "quantity": 68,
         "category": "Equipment",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Dri-Fit T-Shirts",
         "quantity": 72,
         "category": "Apparel",
-        "gender_size": "M"
+        "gender_size": "M",
+        "low_stock_limit": 10
     },
     {
         "name": "Dri-Fit T-Shirts",
         "quantity": 123,
         "category": "Apparel",
-        "gender_size": "W"
+        "gender_size": "W",
+        "low_stock_limit": 10
     },
     {
         "name": "Athletic Shorts",
         "quantity": 0,
         "category": "Apparel",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Foam Rollers",
         "quantity": 88,
         "category": "Equipment",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Jump Ropes",
         "quantity": 65,
         "category": "Equipment",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Cleats (Soccer)",
         "quantity": 94,
         "category": "Footwear",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Cleats (Football)",
         "quantity": 90,
         "category": "Footwear",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Gym Duffel Bags",
         "quantity": 98,
         "category": "Accessories",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Weightlifting Gloves",
         "quantity": 114,
         "category": "Accessories",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Ankle Braces",
         "quantity": 1,
         "category": "Accessories",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Swim Goggles",
         "quantity": 29,
         "category": "Equipment",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Tennis Rackets",
         "quantity": 45,
         "category": "Equipment",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Soccer Balls",
         "quantity": 48,
         "category": "Equipment",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Sports Headbands",
         "quantity": 81,
         "category": "Accessories",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Insulated Hoodies",
         "quantity": 44,
         "category": "Apparel",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Hand Wraps (Boxing)",
         "quantity": 59,
         "category": "Accessories",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Balance Boards",
         "quantity": 17,
         "category": "Equipment",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Cooling Towels",
         "quantity": 86,
         "category": "Accessories",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     },
     {
         "name": "Knee Sleeves",
         "quantity": 59,
         "category": "Accessories",
-        "gender_size": null
+        "gender_size": null,
+        "low_stock_limit": 10
     }
 ]
