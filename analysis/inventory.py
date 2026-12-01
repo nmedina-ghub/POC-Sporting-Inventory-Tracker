@@ -1,17 +1,15 @@
 """
-Command-line inventory tracker -- you choose the scenario.
+Sporting Goods Inventory Tracker.
 
-See ../PROJECT_OVERVIEW.md to pick your stakeholder and data file. Design your own
-class for one inventory item, based on what *your* stakeholder needs.
-There's no single right set of attributes, and that's on purpose.
+Tracks sporting goods inventory for a store manager by processing ADD,
+REMOVE, and SEARCH transactions. Validates transactions, tracks gender sizes,
+reports low-stock items, and exports inventory to JSON.
 
-Run it from your repo's top folder (not from inside this folder):
-    python3 starter/inventory.py
-Before your final push you'll rename this folder to analysis/.
+Run from the repository's top-level folder:
+    python3 analysis/inventory.py
 """
 
 import json
-
 
 # Stores the accepted gender-size options for products.
 # WHY: Only terminal (M) and (W) should be separated as gender sizes.
@@ -657,4 +655,3 @@ if __name__ == "__main__":
 
     # Saves the final inventory to a JSON file.
     export_to_json(inventory)
-
