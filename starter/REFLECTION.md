@@ -1,99 +1,47 @@
 # Written Reflection
 
-> **Instructions (delete before your final push):** this file has six
-> required sections. Fill each one in based on what you actually built,
-> not a generic textbook answer. Every block like this one, starting with
-> **Instructions (delete before your final push)**, is guidance from us.
-> **Delete each one, and every `_TODO_`, once you've written your
-> answer.** Keep the `##` headings and your own writing.
-
 ## Assumptions (Question, Assumption, Risk)
-
-> **Instructions (delete before your final push):** list at least 2
-> things your stakeholder didn't say that your code still had to decide,
-> such as what counts as "low stock." For each one, fill in:
-> **Question:** what wasn't specified? **Assumption:** what did you
-> decide? **Risk:** what goes wrong if the assumption is wrong, and how
-> would you check it?
 
 1. Assumption 1
    - Does the inventory need to update when a customer purchases an item?
    - The quantity should decrease when an item is sold.
    - Inventory numbers could become inaccurate if sales aren't recorded.
+
 2. Assumption 2
    - How many products will the system track?
    - Each product and size will have its own inventory record.
-   - Inventory could become confusing if products are entered incorrectly.
+   - Inventory could become confusing or inaccurate if products and sizes aren't entered separately. I would check that products with different sizes have separate records.
 
 ## The 3+ edge cases you found and handled
 
-> **Instructions (delete before your final push):** for each one, give
-> the exact line from your data file, what was wrong with it, and what
-> your code does about it. Say whether it skips the line or fixes it. See
-> `data/SOURCE.md` for the full list of edge-case types. You need at
-> least 3 different types.
+1. Edge Case #1 Blank Lines: Rows 25 and 95 contain blank lines. My code marks them as False during validation and skips them during processing. It does not fix the lines.
 
-1. Edge Case #1 Blank Lines: Row 25 & 95, my code handles blank lines by marking them "False" it skips the line doesnt fix it.
-2. Edge Case #3 ADD quantity that isn't a number: Row 147 & 155, my code catches the ValueError and marks them "False" it also skips the lines.
-3. Edge Case #10 REMOVE with no quantity field: Row 374, this line fails field-count check and the code marks it "False" skipping the line.
+2. Edge Case #3 ADD quantity that isn't a number: Rows 147 and 155 contain quantities that aren't numbers. My code catches the ValueError, marks the lines as False during validation, and skips them during processing.
+
+3. Edge Case #10 REMOVE with no quantity field: Row 374 is missing the quantity field. My code fails the field-count check, marks the line as False, and skips it during processing.
 
 ## Function scope
 
-> **Instructions (delete before your final push):** in your own words,
-> why doesn't a variable created inside one of your functions change a
-> variable with the same name somewhere else in the script? What would
-> break if every variable were visible everywhere?
-
-A variable created inside a function is local to the function so it doesn't change a variable outside of it. This makes sure fuctions dont change other parts of your code. If variables were visible everywhere you would overwrite other processes and end up with dysfunctional results or errors.
+A variable created inside a function is local to that function, so it doesn't automatically change a variable outside of it. This helps prevent functions from accidentally changing other parts of my code. If variables were visible everywhere, one function could overwrite another function's variables, causing unexpected results or errors.
 
 ## Search complexity: linear scan vs. dict lookup
 
-> **Instructions (delete before your final push):** which data structure
-> holds your items (a list, a dict keyed by name, or something else)? How
-> does `find_item` look an item up by name? Label your `find_item`'s time
-> complexity: O(n) for a linear scan, or O(1) on average for a dict
-> lookup. Then explain, using your own code, what happens to
-> `find_item`'s runtime if the inventory grows from about 25 items to
-> 10,000.
+My inventory is stored in a list of SportsInventoryItem objects. My find_item() function uses a for loop to search through the list, checking each item's name and gender size until it finds a match.
 
-_TODO_
+This is a linear scan, so its time complexity is O(n). With about 25–26 inventory records, the search only has to check a relatively small number of items. If the inventory grows to 10,000 items, find_item() may have to check up to 10,000 records to find an item, especially if the item is near the end of the list or doesn't exist. This means the search takes longer as the inventory grows. A dictionary lookup would be faster on average, at O(1), but my current code uses a list and linear search.
 
 ## AI-assisted edge-case discovery
 
-> **Instructions (delete before your final push):** your data file has
-> more edge cases than the 3 you need, and real business data has
-> problems nobody planted on purpose. In 1-2 sentences each: what prompt
-> would you give an AI assistant to help you think of more kinds of bad
-> or unexpected input than you found by hand? How would you check its
-> suggestions before trusting them? Name a specific check, not "I'd be
-> careful."
-
-_TODO_
+I would ask an AI assistant, “Review my sporting goods inventory tracker and transaction file, and suggest additional edge cases that could cause incorrect inventory updates, such as unusual item names, invalid quantities, missing fields, or category mismatches.” I would check its suggestions by creating test transactions in a separate test file and running them through my validation and processing functions to confirm that invalid transactions are rejected and the inventory quantities remain unchanged.
 
 ## One real AI prompt, checked
 
-> **Instructions (delete before your final push):** paste one prompt you
-> actually used with an AI during this sprint, word for word, in the box
-> below. Then fill in the four lines under it:
->
-> - **Technique:** which technique(s) it uses (Task / Context / Evidence /
->   Output, one-shot, XML tags, plan mode, tests and edge cases), and
->   where each one shows up in the prompt.
-> - **What came back:** the AI's answer, trimmed but not reworded.
-> - **How I checked it:** one concrete check you ran yourself: a case you
->   worked by hand, a test you wrote, or re-running your code on your
->   data file.
-> - **What the check showed:** was the answer right, partly right, or
->   wrong? What did you keep, change or throw out?
->
-> Didn't use AI? Write the prompt you would have used, label it "not
-> sent", and run the same check on your own code instead.
+Does my code answer all of the manager's QARs? Can the manager easily see what is in stock by gender size (M/W), search for a specific item and see if it's available, identify low-stock items and what needs to be restocked, and ensure incorrect transactions or category mismatches are rejected? Review my code and test results to see if everything works as expected, if anything is missing, and give me a test I can run myself to check that my code works correctly.
 
-```text
-(paste your prompt here)
-```
+Technique: Task / Context / Evidence / Output. The task is checking whether my code meets the QARs. The context is my sporting goods inventory tracker and the manager's needs. The evidence is my code and its inventory results. The output is an explanation of whether the QARs are met, anything missing, and a test I can run myself.
 
-- **Technique:** _TODO_
-- **What came back:** _TODO_
-- **How I checked it:** _TODO_
-- **What the check showed:** _TODO_
+What came back: The code supports the manager's QARs by keeping gender sizes separate, allowing item searches, displaying inventory quantities, identifying low-stock items, and rejecting invalid transactions.
+
+How I checked it: I reran my program using my transaction data and checked that the final inventory contained 26 unique records, the low-stock list showed the correct items, and the JSON export worked. I also tested category mismatches.
+
+What the check showed: The answer was correct based on my testing. I kept the gender-size separation, low-stock reporting, validation checks, and JSON export. My tests confirmed that category mismatches were rejected instead of incorrectly updating inventory.
