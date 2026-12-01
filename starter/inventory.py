@@ -13,11 +13,15 @@ Before your final push you'll rename this folder to analysis/.
 import json
 
 
+# Stores the accepted gender size options for products
+VALID_GENDER_SIZES = ["M", "W"]
+
+
 class SportsInventoryItem:
-    """Represents one sporting goods inventory item. Tracks the name, quantity, category, gender size, and low-stock limit."""
+    """Represents one sporting goods inventory item."""
 
     def __init__(self, name, quantity, category, gender_size=None, low_stock_limit=10):
-        """Initializes an inventory item with its details and optional gender size."""
+        """Initializes an inventory item with its details."""
 
         self.name = name
         self.quantity = quantity
@@ -26,563 +30,511 @@ class SportsInventoryItem:
         self.low_stock_limit = low_stock_limit
 
     def is_low_stock(self):
-        """Checks whether the item quantity is below the low-stock limit."""
+        """Checks whether the item's quantity is below its low-stock limit."""
 
         return self.quantity < self.low_stock_limit
 
 
-# Reads the transaction file and returns its lines as a list
 def read_batch_file(filepath):
-    """Reads the batch file and returns its lines unchanged as a list."""
+    """Reads transaction lines from a batch file."""
 
-    # Opens the file in read mode and reads all lines
+    # Opens the file in read mode
     with open(filepath, "r") as file:
         lines = file.readlines()
 
-    return lines  # Returns the list of lines
+    # Returns all transaction lines
+    return lines
 
 
-# Checks each transaction for formatting errors and verifies that
-# ADD, REMOVE, and SEARCH operations make sense with the current inventory.
-# Prints whether each line is valid or invalid, along with the reason.
+def separate_gender_size(name):
+    """Separates M or W from the end of an item name when present."""
+
+    gender_size = None
+
+    # Checks whether the item name ends with parentheses
+    if "(" in name and name.endswith(")"):
+        possible_gender_size = name.rsplit("(", 1)[1][:-1].strip().upper()
+
+        # Only separates M or W when it is a valid gender size
+        if possible_gender_size in VALID_GENDER_SIZES:
+            gender_size = possible_gender_size
+            name = name.rsplit("(", 1)[0].strip()
+
+    # Returns the cleaned name and gender size
+    return name, gender_size
 
 
 def validate_line(lines):
-    """Checks transaction formatting and verifies inventory availability for ADD, REMOVE, and SEARCH lines."""
+    """Checks transaction formatting and verifies inventory availability."""
 
-    inventory = {}  # Tracks quantities to check whether transactions are possible
-    inventory_categories = {}  # Tracks each item's category for consistency
+    # Simulates inventory so transactions can be checked in order
+    inventory = {}
 
-    # Stores the accepted gender size options for products
-    valid_gender_sizes = ["M", "W"]
+    # Tracks categories by product name to prevent mismatched categories
+    inventory_categories = {}
 
-    # Loops through each line and keeps its row number, starting at 1
+    # Loops through each transaction and keeps track of its row number
     for row_number, line in enumerate(lines, start=1):
 
-        # Checks for blank lines and marks them invalid
-        if not line.strip():
-            print(f"Row {row_number} | False | Blank line |")
+        # Removes extra spaces and checks for blank lines
+        line = line.strip()
 
+        if not line:
+            print(f"Row {row_number} | False | Blank line |")
         else:
-            # Splits the transaction into fields and identifies its command
-            parts = line.strip().split(",")
+
+            # Separates the transaction fields
+            parts = line.split(",")
             command = parts[0].strip().upper()
 
-            # Sets up variables used to validate the transaction
             valid = True
             reason = ""
-            quantity = None
 
-            # Validates ADD formatting
+            # Checks ADD transactions
             if command == "ADD":
 
-                # Checks that ADD has exactly four fields
+                # ADD must have four fields
                 if len(parts) != 4:
                     valid = False
                     reason = "Incorrect number of fields"
 
-                # Checks for a missing name or category
-                elif not parts[1].strip() or not parts[3].strip():
-                    valid = False
-                    reason = "Missing item name or category"
-
                 else:
-                    # Converts the quantity to an integer
-                    try:
-                        quantity = int(parts[2].strip())
+                    name = parts[1].strip().lower()
+                    name, gender_size = separate_gender_size(name)
+                    quantity_text = parts[2].strip()
+                    category = parts[3].strip()
 
-                        # Rejects zero or negative quantities
-                        if quantity <= 0:
-                            valid = False
-                            reason = "Quantity must be positive"
-
-                    # Rejects quantities that cannot be converted to integers
-                    except ValueError:
+                    # Checks whether the item name is missing
+                    if not name:
                         valid = False
-                        reason = "Quantity must be a number"
+                        reason = "Missing item name"
 
-            # Validates REMOVE formatting
+                    # Checks whether the category is missing
+                    elif not category:
+                        valid = False
+                        reason = "Missing category"
+
+                    # Checks whether the quantity is a whole number
+                    else:
+                        try:
+                            quantity = int(quantity_text)
+
+                            # Quantity must be greater than zero
+                            if quantity <= 0:
+                                valid = False
+                                reason = "Quantity must be greater than zero"
+
+                        except ValueError:
+                            valid = False
+                            reason = "Invalid quantity"
+
+                    # Checks whether the product category matches previous records
+                    if valid:
+                        if name in inventory_categories:
+                            if inventory_categories[name] != category.lower():
+                                valid = False
+                                reason = "Category does not match existing item"
+
+                        # Records the category if the transaction is valid
+                        if valid:
+                            inventory_categories[name] = category.lower()
+
+                            # Tracks this product and gender size separately
+                            item_key = (name, gender_size)
+
+                            if item_key in inventory:
+                                inventory[item_key] += quantity
+                            else:
+                                inventory[item_key] = quantity
+
+            # Checks REMOVE transactions
             elif command == "REMOVE":
 
-                # Checks that REMOVE has exactly three fields
+                # REMOVE must have three fields
                 if len(parts) != 3:
                     valid = False
                     reason = "Incorrect number of fields"
 
-                # Checks for a missing item name
-                elif not parts[1].strip():
-                    valid = False
-                    reason = "Missing item name"
-
                 else:
-                    # Converts the quantity to an integer
-                    try:
-                        quantity = int(parts[2].strip())
+                    name = parts[1].strip().lower()
+                    name, gender_size = separate_gender_size(name)
+                    quantity_text = parts[2].strip()
 
-                        # Rejects zero or negative quantities
-                        if quantity <= 0:
-                            valid = False
-                            reason = "Quantity must be positive"
-
-                    # Rejects quantities that cannot be converted to integers
-                    except ValueError:
+                    # Checks whether the item name is missing
+                    if not name:
                         valid = False
-                        reason = "Quantity must be a number"
+                        reason = "Missing item name"
 
-            # Validates SEARCH formatting
+                    else:
+                        # Checks whether the quantity is a whole number
+                        try:
+                            quantity = int(quantity_text)
+
+                            # Quantity must be greater than zero
+                            if quantity <= 0:
+                                valid = False
+                                reason = "Quantity must be greater than zero"
+
+                        except ValueError:
+                            valid = False
+                            reason = "Invalid quantity"
+
+                        # Checks whether the item exists and has enough stock
+                        if valid:
+                            item_key = (name, gender_size)
+
+                            if item_key not in inventory:
+                                valid = False
+                                reason = "Item does not exist"
+
+                            elif inventory[item_key] < quantity:
+                                valid = False
+                                reason = "Not enough stock"
+
+                            # Updates the simulated quantity after a valid removal
+                            else:
+                                inventory[item_key] -= quantity
+
+            # Checks SEARCH transactions
             elif command == "SEARCH":
 
-                # Checks that SEARCH has exactly two fields
+                # SEARCH must have two fields
                 if len(parts) != 2:
                     valid = False
                     reason = "Incorrect number of fields"
 
-                # Checks for a missing item name
-                elif not parts[1].strip():
-                    valid = False
-                    reason = "Missing item name"
+                else:
+                    name = parts[1].strip().lower()
+                    name, gender_size = separate_gender_size(name)
 
-            # Rejects commands other than ADD, REMOVE, or SEARCH
+                    # Checks whether the item name is missing
+                    if not name:
+                        valid = False
+                        reason = "Missing item name"
+
+                    # Checks whether the item exists
+                    else:
+                        item_key = (name, gender_size)
+
+                        if item_key not in inventory:
+                            valid = False
+                            reason = "Item does not exist"
+
+            # Checks for an unsupported transaction command
             else:
                 valid = False
-                reason = "Invalid entry"
+                reason = "Invalid command"
 
-            # Checks inventory availability only if formatting is valid
-            if valid:
-                name = parts[1].strip().lower()  # Standardizes the item name
-                gender_size = None  # Stores the gender size if one is present
+            # Prints the validation result for this row
+            print(f"Row {row_number} | {valid} | {reason} | {line}")
 
-                # Checks whether the item name contains parentheses
-                if "(" in name and name.endswith(")"):
-                    possible_gender_size = name.rsplit("(", 1)[1][:-1].strip().upper()
 
-                    # Separates the gender size only when it is M or W
-                    if possible_gender_size in valid_gender_sizes:
-                        gender_size = possible_gender_size
-                        name = name.rsplit("(", 1)[0].strip()
+def find_item(items, name, gender_size=None):
+    """Finds an inventory item by name and optional gender size."""
 
-                        # Checks that an item name exists before the gender size
-                        if not name:
-                            valid = False
-                            reason = "Missing item name"
+    # Loops through the inventory to look for a matching item
+    for item in items:
 
-                # Creates a key using both the item name and gender size
-                item_key = (name, gender_size)
+        # Checks both the product name and gender size
+        if item.name.lower() == name.lower() and item.gender_size == gender_size:
+            return item
 
-                # Continues checking inventory only if validation passed
-                if valid:
-
-                    # Simulates ADD by increasing the tracked quantity
-                    if command == "ADD":
-                        category = parts[3].strip()
-
-                        # Checks whether the same product already has a different category
-                        for existing_item_key in inventory_categories:
-                            if existing_item_key[0] == name:
-                                if inventory_categories[existing_item_key].lower() != category.lower():
-                                    valid = False
-                                    reason = "Category does not match existing item"
-
-                        # Continues adding only if the category matches
-                        if valid:
-
-                            # Checks whether the exact item already exists
-                            if item_key in inventory_categories:
-
-                                # Increases quantity if the category matches
-                                inventory[item_key] += quantity
-
-                            # Starts tracking a new item and its category
-                            else:
-                                inventory[item_key] = quantity
-                                inventory_categories[item_key] = category
-
-                    # Checks whether REMOVE can be completed
-                    elif command == "REMOVE":
-                        if item_key not in inventory:
-                            valid = False
-                            reason = "Item does not exist"
-
-                        elif inventory[item_key] < quantity:
-                            valid = False
-                            reason = "Not enough stock"
-
-                        else:
-                            inventory[item_key] -= quantity  # Updates the simulated quantity
-
-                    # Checks whether SEARCH item exists
-                    elif command == "SEARCH":
-                        if item_key not in inventory:
-                            valid = False
-                            reason = "Item does not exist"
-
-            # Prints the validation result and reason for each row
-            print(
-                "Row", row_number,
-                "|", valid,
-                "|", reason,
-                "|", line.strip()
-            )
-
+    # Returns None if no matching item is found
+    return None
 
 
 def process_transactions(lines):
-    """Processes valid transactions and updates the inventory."""
+    """Processes transactions and updates the inventory."""
 
-    inventory = []  # Stores the inventory objects
-
-    # Stores the accepted gender size options for products
-    valid_gender_sizes = ["M", "W"]
+    inventory = []
 
     # Loops through each transaction line
     for line in lines:
 
-        # Skips blank lines by only processing lines that are not blank
-        if not line.strip():
+        # Removes extra spaces and skips blank lines
+        line = line.strip()
+
+        if not line:
             print("Skipping blank line")
 
         else:
-            # Splits the line into fields
-            parts = line.strip().split(",")
 
-            # Identifies and standardizes the transaction command
+            # Separates the transaction fields
+            parts = line.split(",")
             command = parts[0].strip().upper()
 
-            try:
-                # Processes ADD transactions
-                if command == "ADD":
+            # Checks whether the command is supported
+            if command not in ["ADD", "REMOVE", "SEARCH"]:
+                print(f"Skipping invalid command | {line}")
 
-                    # Checks that ADD has exactly four fields
-                    if len(parts) != 4:
-                        print(f"Skipping ADD: incorrect number of fields | {line.strip()}")
+            # Checks that ADD has exactly four fields
+            elif command == "ADD" and len(parts) != 4:
+                print(f"Skipping ADD: incorrect number of fields | {line}")
 
-                    else:
-                        # Gets the item name, quantity, and category
+            # Checks that REMOVE has exactly three fields
+            elif command == "REMOVE" and len(parts) != 3:
+                print(f"Skipping REMOVE: incorrect number of fields | {line}")
+
+            # Checks that SEARCH has exactly two fields
+            elif command == "SEARCH" and len(parts) != 2:
+                print(f"Skipping SEARCH: incorrect number of fields | {line}")
+
+            else:
+
+                # Attempts to process the transaction
+                try:
+
+                    # Processes ADD transactions
+                    if command == "ADD":
+
                         name = parts[1].strip()
+                        name, gender_size = separate_gender_size(name)
                         quantity = int(parts[2].strip())
                         category = parts[3].strip()
 
-                        # Checks for a missing name or category
-                        if not name or not category:
-                            print(f"Skipping ADD: missing name or category | {line.strip()}")
-
-                        # Checks that the quantity is positive
-                        elif quantity <= 0:
-                            print(f"Skipping ADD: quantity must be positive | {line.strip()}")
-
-                        else:
-                            # Sets gender_size to None for items without a gender distinction
-                            gender_size = None
-
-                            # Checks whether the item name contains parentheses
-                            if "(" in name and name.endswith(")"):
-                                possible_gender_size = name.rsplit("(", 1)[1][:-1].strip().upper()
-
-                                # Separates the gender size only when it is M or W
-                                if possible_gender_size in valid_gender_sizes:
-                                    gender_size = possible_gender_size
-                                    name = name.rsplit("(", 1)[0].strip()
-
-                            # Checks that the item name is not empty after removing the gender size
-                            if not name:
-                                print(f"Skipping ADD: missing item name | {line.strip()}")
-
-                            # Processes ADD only if the name and gender size are valid
-                            if name and (gender_size is None or gender_size in valid_gender_sizes):
-
-                                # Checks whether the same product already has a different category
-                                category_matches = True
-
-                                # Loops through the existing inventory items
-                                for existing_item in inventory:
-
-                                    # Checks whether the existing product has the same name
-                                    if existing_item.name.lower() == name.lower():
-
-                                        # Checks whether the existing category matches the new category
-                                        if existing_item.category.lower() != category.lower():
-                                            category_matches = False
-
-                                # Rejects ADD if the product category does not match
-                                if not category_matches:
-                                    print(f"Skipping ADD: category does not match existing item | {line.strip()}")
-
-                                else:
-                                    # Searches for the item using its name and gender size
-                                    item = find_item(inventory, name, gender_size)
-
-                                    # Checks whether the exact item already exists
-                                    if item:
-
-                                        # Increases quantity if the category matches
-                                        item.quantity += quantity
-
-                                    # Creates a new item if it is not in the inventory
-                                    else:
-                                        inventory.append(
-                                            SportsInventoryItem(name, quantity, category, gender_size)
-                                        )
-
-                # Processes REMOVE transactions
-                elif command == "REMOVE":
-
-                    # Checks that REMOVE has exactly three fields
-                    if len(parts) != 3:
-                        print(f"Skipping REMOVE: incorrect number of fields | {line.strip()}")
-
-                    else:
-                        # Gets the item name and quantity
-                        name = parts[1].strip()
-                        quantity = int(parts[2].strip())
-
-                        # Checks for a missing item name
+                        # Checks whether the item name is provided
                         if not name:
-                            print(f"Skipping REMOVE: missing item name | {line.strip()}")
+                            print(f"Skipping ADD: missing item name | {line}")
 
-                        # Checks that the quantity is positive
+                        # Checks whether the category is provided
+                        elif not category:
+                            print(f"Skipping ADD: missing category | {line}")
+
+                        # Checks whether the quantity is positive
                         elif quantity <= 0:
-                            print(f"Skipping REMOVE: quantity must be positive | {line.strip()}")
+                            print(f"Skipping ADD: quantity must be greater than zero | {line}")
 
                         else:
-                            # Sets gender_size to None for items without a gender distinction
-                            gender_size = None
 
-                            # Checks whether the item name contains parentheses
-                            if "(" in name and name.endswith(")"):
-                                possible_gender_size = name.rsplit("(", 1)[1][:-1].strip().upper()
+                            # Checks whether the product already exists
+                            existing_item = find_item(inventory, name, gender_size)
 
-                                # Separates the gender size only when it is M or W
-                                if possible_gender_size in valid_gender_sizes:
-                                    gender_size = possible_gender_size
-                                    name = name.rsplit("(", 1)[0].strip()
+                            # Checks whether the category matches existing versions of the product
+                            category_matches = True
 
-                            # Checks that the item name is not empty after removing the gender size
-                            if not name:
-                                print(f"Skipping REMOVE: missing item name | {line.strip()}")
+                            for item in inventory:
+                                if item.name.lower() == name.lower():
+                                    if item.category.lower() != category.lower():
+                                        category_matches = False
+                                        break
 
-                            # Processes REMOVE only if the name and gender size are valid
-                            if name and (gender_size is None or gender_size in valid_gender_sizes):
+                            # Only adds the item if its category matches
+                            if category_matches:
 
-                                # Searches for the item using its name and gender size
-                                item = find_item(inventory, name, gender_size)
+                                # Updates the quantity if the item already exists
+                                if existing_item:
+                                    existing_item.quantity += quantity
 
-                                # Removes stock only if the item exists and enough stock is available
-                                if item:
-                                    if item.quantity >= quantity:
-                                        item.quantity -= quantity
-                                    else:
-                                        print(f"Skipping REMOVE: not enough stock for {name}")
-
-                                # Reports when the item does not exist
-                                else:
-                                    print(f"Skipping REMOVE: {name} does not exist")
-
-                # Processes SEARCH transactions
-                elif command == "SEARCH":
-
-                    # Checks that SEARCH has exactly two fields
-                    if len(parts) != 2:
-                        print(f"Skipping SEARCH: incorrect number of fields | {line.strip()}")
-
-                    else:
-                        # Gets the item name being searched
-                        name = parts[1].strip()
-
-                        # Checks for a missing item name
-                        if not name:
-                            print(f"Skipping SEARCH: missing item name | {line.strip()}")
-
-                        else:
-                            # Sets gender_size to None for items without a gender distinction
-                            gender_size = None
-
-                            # Checks whether the item name contains parentheses
-                            if "(" in name and name.endswith(")"):
-                                possible_gender_size = name.rsplit("(", 1)[1][:-1].strip().upper()
-
-                                # Separates the gender size only when it is M or W
-                                if possible_gender_size in valid_gender_sizes:
-                                    gender_size = possible_gender_size
-                                    name = name.rsplit("(", 1)[0].strip()
-
-                            # Checks that the item name is not empty after removing the gender size
-                            if not name:
-                                print(f"Skipping SEARCH: missing item name | {line.strip()}")
-
-                            # Processes SEARCH only if the name and gender size are valid
-                            if name and (gender_size is None or gender_size in valid_gender_sizes):
-
-                                # Searches for the item using its name and gender size
-                                item = find_item(inventory, name, gender_size)
-
-                                # Prints the item details if it is found
-                                if item:
+                                    # Displays the updated quantity
                                     print(
-                                        f"Found: {item.name} | Gender Size: {item.gender_size or '-'} "
-                                        f"| Quantity: {item.quantity} | Category: {item.category}"
+                                        f"Updated: {name} | "
+                                        f"Gender Size: {gender_size or '-'} | "
+                                        f"Quantity: {existing_item.quantity}"
                                     )
 
-                                # Reports when the item cannot be found
+                                # Creates a new inventory item if it does not exist
                                 else:
-                                    print(f"Skipping SEARCH: {name} does not exist")
+                                    new_item = SportsInventoryItem(
+                                        name,
+                                        quantity,
+                                        category,
+                                        gender_size
+                                    )
+                                    inventory.append(new_item)
 
-                # Rejects commands other than ADD, REMOVE, or SEARCH
-                else:
-                    print(f"Skipping invalid command: {command}")
+                                    # Confirms that the new item was added
+                                    print(
+                                        f"Added: {name} | "
+                                        f"Gender Size: {gender_size or '-'} | "
+                                        f"Quantity: {quantity}"
+                                    )
 
-            # Handles quantities that cannot be converted to integers
-            except ValueError:
-                print(f"Skipping transaction: quantity is not a valid number | {line.strip()}")
+                            else:
+                                print(
+                                    f"Skipping ADD: category does not match existing item | {line}"
+                                )
 
-            # Handles missing fields that cause an indexing error
-            except IndexError:
-                print(f"Skipping transaction: missing fields | {line.strip()}")
+                    # Processes REMOVE transactions
+                    elif command == "REMOVE":
 
-    # Returns the updated inventory after all lines are processed
+                        name = parts[1].strip()
+                        name, gender_size = separate_gender_size(name)
+                        quantity = int(parts[2].strip())
+
+                        # Checks whether the item name is provided
+                        if not name:
+                            print(f"Skipping REMOVE: missing item name | {line}")
+
+                        # Checks whether the quantity is positive
+                        elif quantity <= 0:
+                            print(f"Skipping REMOVE: quantity must be greater than zero | {line}")
+
+                        else:
+
+                            # Looks for the item in the inventory
+                            existing_item = find_item(inventory, name, gender_size)
+
+                            # Checks whether the item exists
+                            if existing_item:
+
+                                # Checks whether enough stock is available
+                                if existing_item.quantity >= quantity:
+                                    existing_item.quantity -= quantity
+
+                                    # Displays the updated quantity after removal
+                                    print(
+                                        f"Removed: {name} | "
+                                        f"Gender Size: {gender_size or '-'} | "
+                                        f"Quantity: {existing_item.quantity}"
+                                    )
+
+                                else:
+                                    print(
+                                        f"Skipping REMOVE: not enough stock | {line}"
+                                    )
+
+                            else:
+                                print(
+                                    f"Skipping REMOVE: item does not exist | {line}"
+                                )
+
+                    # Processes SEARCH transactions
+                    elif command == "SEARCH":
+
+                        name = parts[1].strip()
+                        name, gender_size = separate_gender_size(name)
+
+                        # Checks whether the item name is provided
+                        if not name:
+                            print(f"Skipping SEARCH: missing item name | {line}")
+
+                        else:
+
+                            # Looks for the item in the inventory
+                            existing_item = find_item(inventory, name, gender_size)
+
+                            # Prints item details if found
+                            if existing_item:
+                                print(
+                                    f"Found: {existing_item.name} | "
+                                    f"Gender Size: {existing_item.gender_size or '-'} | "
+                                    f"Quantity: {existing_item.quantity} | "
+                                    f"Category: {existing_item.category}"
+                                )
+
+                            else:
+                                print(f"Item not found: {name}")
+
+                # Handles invalid numbers or missing transaction fields
+                except (ValueError, IndexError):
+                    print(f"Skipping invalid transaction | {line}")
+
+    # Returns the updated inventory
     return inventory
 
 
-def find_item(items, name, gender_size=None):
-    """Finds an inventory item by name and gender size and returns it, or None if not found."""
-
-    # Loops through each item in the inventory
-    for item in items:
-
-        # Compares the name and gender size to find a matching item
-        if (
-            item.name.lower() == name.lower()
-            and item.gender_size == gender_size
-        ):
-
-            # Returns the matching item as soon as it is found
-            return item
-
-    # Returns None if no matching item was found
-    return None
-
-
 def export_to_json(items, filepath="inventory.json"):
-    """Exports inventory items, including gender size, to a JSON file."""
+    """Exports inventory items to a JSON file."""
 
-    # Creates a list to hold the data being exported
-    data = []
-
-    # Loops through each inventory object
-    for item in items:
-
-        # Converts the object into a dictionary for JSON storage
-        item_dict = {
+    # Creates a list of dictionaries containing the inventory details
+    data = [
+        {
             "name": item.name,
             "quantity": item.quantity,
             "category": item.category,
             "gender_size": item.gender_size,
             "low_stock_limit": item.low_stock_limit
         }
+        for item in items
+    ]
 
-        # Adds the dictionary to the export list
-        data.append(item_dict)
-
-    # Opens the JSON file in write mode
+    # Writes the inventory data to the JSON file
     with open(filepath, "w") as file:
-
-        # Writes the data in JSON format with readable indentation
         json.dump(data, file, indent=4)
 
-    # Prints a message confirming the export
+    # Confirms the export
     print(f"Inventory exported to {filepath}")
 
 
 def print_summary(items):
-    """Prints a summary of all inventory items and their stock levels."""
+    """Prints the inventory summary and a separate low-stock list."""
 
-    # Prints the column headings, including gender size
-    print(f"{'ITEM':<30} {'GENDER SIZE':<15} {'QUANTITY':<10} {'CATEGORY':<15} {'STOCK STATUS'}")
+    # Prints the inventory table header
+    print("\n========== INVENTORY SUMMARY ==========")
+    print(
+        f"{'ITEM':<30} "
+        f"{'GENDER SIZE':<15} "
+        f"{'QUANTITY':<10} "
+        f"{'CATEGORY':<15} "
+        f"{'STOCK STATUS'}"
+    )
 
-    # Prints a divider to separate the headings from the inventory
-    print("-" * 95)
-
-    # Loops through each inventory item
+    # Loops through the inventory to display each item
     for item in items:
 
-        # Displays a dash when the item does not have a gender size
-        if item.gender_size is None:
-            gender_size = "-"
-        else:
-            gender_size = item.gender_size
+        # Displays '-' when an item does not have a gender size
+        gender_size = item.gender_size or "-"
 
-        # Checks whether the item is below its low-stock limit
+        # Checks the stock status
         if item.is_low_stock():
-            status = "LOW STOCK"
+            stock_status = "LOW STOCK"
         else:
-            status = "OK"
+            stock_status = "OK"
 
-        # Prints the item details, including gender size and stock status
+        # Prints the item's details
         print(
-            f"{item.name:<30} {gender_size:<15} "
-            f"{item.quantity:<10} {item.category:<15} {status}"
+            f"{item.name:<30} "
+            f"{gender_size:<15} "
+            f"{item.quantity:<10} "
+            f"{item.category:<15} "
+            f"{stock_status}"
         )
 
-    # Prints a divider at the bottom of the inventory
-    print("-" * 95)
+    # Creates a list containing only items below the low-stock limit
+    low_stock_items = [item for item in items if item.is_low_stock()]
 
-    # Prints the total number of unique inventory items
-    print(f"Total unique items: {len(items)}")
+    # Prints the separate low-stock list
+    print("\n========== LOW STOCK ITEMS ==========")
 
-    # Prints a heading for the separate low-stock list
-    print("\n========== LOW-STOCK ITEMS ==========")
-
-    # Creates an empty list to store low-stock items
-    low_stock_items = []
-
-    # Loops through each inventory item
-    for item in items:
-
-        # Checks whether the item is below its low-stock limit
-        if item.is_low_stock():
-
-            # Adds the item to the low-stock list
-            low_stock_items.append(item)
-
-    # Checks whether the low-stock list contains any items
     if low_stock_items:
 
-        # Loops through the items that need restocking
+        # Loops through only the items that are low in stock
         for item in low_stock_items:
+            gender_size = item.gender_size or "-"
 
-            # Displays a dash when the item does not have a gender size
-            if item.gender_size is None:
-                gender_size = "-"
-            else:
-                gender_size = item.gender_size
-
-            # Prints the name, gender size, quantity, and category of each low-stock item
+            # Prints each low-stock item
             print(
-                f"{item.name} | Gender Size: {gender_size} "
-                f"| Quantity: {item.quantity} | Category: {item.category}"
+                f"{item.name} | "
+                f"Gender Size: {gender_size} | "
+                f"Quantity: {item.quantity} | "
+                f"Category: {item.category}"
             )
 
-    # Prints a message if no items are low on stock
     else:
-        print("No items currently need restocking.")
+        # Displays a message when no items are low in stock
+        print("No low-stock items.")
+
+    # Prints the total number of unique inventory records
+    print(f"\nTotal unique items: {len(items)}")
 
 
-# ================= MAIN PROGRAM =================
+# Runs the inventory program
+if __name__ == "__main__":
 
-filepath = "data/athletic_transactions.txt"
-lines = read_batch_file(filepath)
+    # Reads the transaction file
+    transactions = read_batch_file("data/athletic_transactions.txt")
 
-# Validation
-print("\n========== VALIDATION RESULTS ==========")
-validate_line(lines)
+    # Validates the transactions before processing
+    print("\n========== VALIDATION RESULTS ==========")
+    validate_line(transactions)
 
-# Transaction processing
-print("\n========== TRANSACTION PROCESSING ==========")
-inventory = process_transactions(lines)
+    # Processes the transactions and updates inventory
+    print("\n========== PROCESSING TRANSACTIONS ==========")
+    inventory = process_transactions(transactions)
 
-# Final inventory
-print("\n========== FINAL INVENTORY ==========")
-print_summary(inventory)
+    # Displays the final inventory summary
+    print_summary(inventory)
 
-# Export inventory
-print("\n========== EXPORTING INVENTORY ==========")
-export_to_json(inventory)
+    # Exports the inventory to JSON
+    export_to_json(inventory)
+
