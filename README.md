@@ -1,72 +1,76 @@
+
 # Sporting Goods Inventory Tracker (POC)
 
-A proof of concept (POC) inventory tracker built with Python and object-oriented programming (OOP) concepts to help a sporting goods store manager track stock, search products by gender size, and identify low-stock items.
+This project is a basic inventory tracker for a sporting goods store. I built it using Python and object-oriented programming (OOP). It helps keep track of products, check men's and women's sizes separately, and find items that are running low.
 
 ## Business Scenario
 
-The stakeholder for this project is Jordan, a sporting goods store manager who needs an accurate and organized way to track inventory. Products may have different sizes, including men's (M) and women's (W), and each size needs to be tracked separately.
+The stakeholder for this project is Jordan, a sporting goods store manager. Jordan needs a way to see what products are in stock, check different sizes, and know when something needs to be restocked.
 
-The goal of this proof of concept is to make it easier to check product availability, monitor stock levels, identify low-stock items, and prevent incorrect inventory updates.
+For this project, I decided to keep men's (M) and women's (W) products as separate inventory records. This makes it easier to check the quantity for each size instead of combining them.
 
 ## What It Does
 
-The program reads a transaction file and processes inventory operations:
+The program reads a transaction file and handles different inventory actions:
 
-- **ADD:** Adds new inventory or increases the quantity of an existing item.
-- **REMOVE:** Decreases inventory when items are removed, provided enough stock is available.
-- **SEARCH:** Looks up a specific item and displays its quantity, category, and gender size when applicable.
-- **Validation:** Checks transactions for incorrect formatting, invalid quantities, missing information, unavailable items, insufficient stock, and category mismatches.
-- **Low-stock reporting:** Identifies items with quantities below the low-stock threshold.
-- **JSON export:** Saves the final inventory to `inventory.json`.
+- **ADD:** Adds a new item or increases the quantity of an item already in the inventory.
+- **REMOVE:** Takes away from the quantity when items are sold or removed, as long as there is enough stock.
+- **SEARCH:** Finds an item and shows its quantity, category, and gender size if it has one.
+- **Validation:** Checks for problems like missing information, incorrect formatting, invalid quantities, and items that are not in stock.
+- **Low-stock report:** Shows items with fewer than 10 units.
+- **JSON export:** Saves the final inventory in `inventory.json`.
 
 ## Findings
 
-The program's final run produced **26 unique inventory records**.
+After running the program, the final inventory had **26 unique records**.
 
-The low-stock report identified:
+The low-stock report showed two items:
 
 | Item | Quantity | Stock Status |
 |---|---:|---|
 | Athletic Shorts | 0 | Low Stock |
 | Ankle Braces | 1 | Low Stock |
 
-Validation flagged **23 invalid transaction rows**, including blank lines, invalid quantities, removal attempts with insufficient stock, attempts to remove nonexistent items, an invalid command, incorrect field counts, and a missing item name. These invalid transactions were rejected or skipped instead of incorrectly updating inventory.
+The program also flagged **23 invalid transaction rows**. These included blank lines, invalid quantities, attempts to remove more stock than was available, items that did not exist, an invalid command, incorrect field counts, and a missing item name.
 
-The program also rejects category mismatches to help keep inventory organized and consistent.
+These transactions were rejected or skipped so they would not cause incorrect inventory changes. The program also checks that an existing item is not added under a different category.
 
-The final inventory was successfully exported to `inventory.json`.
+The final inventory was exported to `inventory.json`.
 
 ## Key Decisions
 
-- **Name:** Stores the product name so the item can be identified and searched.
-- **Quantity:** Tracks how many units are available and allows inventory to increase or decrease.
-- **Category:** Organizes products and prevents items from being added under inconsistent categories.
-- **Gender size:** Separates men's (M) and women's (W) products so each size type has its own inventory record.
-- **Low-stock limit:** Uses a default threshold of 10 to identify items that may need restocking.
+- **Name:** Keeps track of the product name so it can be searched.
+- **Quantity:** Shows how many units are available and changes when items are added or removed.
+- **Category:** Helps organize products and keeps the category consistent.
+- **Gender size:** Keeps men's (M) and women's (W) inventory separate.
+- **Low-stock limit:** I chose 10 as the default amount for identifying items that need restocking.
 
-My main assumption was that each product and gender size should have its own inventory record. This prevents quantities for different sizes from being combined and makes searches more accurate.
+One assumption I made was that each product and gender size should have its own record. I also assumed that when an item is sold or removed, its quantity should go down.
 
 ## Search Approach
 
-My inventory is stored in a list of `SportsInventoryItem` objects. The `find_item()` function uses a `for` loop to check each item by name and gender size until it finds a match.
+I used a list to store the `SportsInventoryItem` objects. The `find_item()` function uses a `for` loop to go through the list and compare the product name and gender size until it finds a match.
 
-This is a **linear search with O(n) time complexity**. As the inventory grows, the function may need to check more records to find an item. A dictionary lookup could improve search speed to O(1) on average, but my current implementation uses a list and linear search.
+This is called a **linear search**, which has O(n) time complexity. This means the program may have to check more items as the inventory gets bigger. A dictionary could make searching faster, but I kept the list for this version of the project.
 
 ## How to Run
 
-Run the program from the repository's top-level folder using:
+From the main project folder, run:
 
 ```bash
 python3 analysis/inventory.py
 ```
 
-The program reads the transaction file from the `data/` folder, validates and processes the transactions, displays the inventory summary and low-stock report, and exports the final inventory to `inventory.json`.
+The program reads the transactions from the `data/` folder, checks them, updates the inventory, prints the final summary and low-stock report, and saves the results to `inventory.json`.
 
 ## Reflection
 
-- I learned how to use classes and objects to organize inventory information and how to use functions to separate validation, processing, searching, and reporting.
-- I learned how important input validation and edge-case testing are for preventing inaccurate inventory updates.
-- I would improve the project by adding more automated tests and using a dictionary for faster item searches as the inventory grows.
+Working on this project helped me understand how classes and objects can be used to organize information. I also got more practice using functions, loops, conditionals, and `try/except` to handle different situations.
 
-For more details about my project decisions, testing, and learning, see [REFLECTION.md](analysis/REFLECTION.md).
+One thing I learned was that checking the transaction data is just as important as updating the inventory. Testing different situations helped me catch problems like invalid quantities and attempts to remove more items than were available.
 
+I used AI to help me understand parts of my code and find ways to simplify it. I reviewed the suggestions and made sure the changes still matched what we learned in Module 1. After making the changes, I ran the full transaction file again and compared the results with my earlier run. I got the same 26 inventory records, 2 low-stock items, and 23 invalid transaction rows.
+
+If I had more time, I would add more automated tests and look into using a dictionary to make searching faster as the inventory grows.
+
+For more details about my project decisions and testing, see [REFLECTION.md](analysis/REFLECTION.md).
